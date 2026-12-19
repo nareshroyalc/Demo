@@ -8,16 +8,17 @@ services:
   - type: web
     name: insight-hub
     runtime: docker
-    plan: starter            # paid (required for the disk); newer plan ids such as 0.5c-512mb also work
+    plan: free               # free: no persistent disk (data resets on every deploy/restart); use starter + the disk block for persistence
     region: oregon
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
     autoDeployTrigger: commit
-    disk:
-      name: insight-hub-data
-      mountPath: /var/data
-      sizeGB: 1
+    # disk (paid plans only): uncomment together with plan: starter to keep users/conversations/vector index
+    # disk:
+    #   name: insight-hub-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
     envVars:
       # ---- plain values (non-secret) ----
       - key: DATA_DIR
