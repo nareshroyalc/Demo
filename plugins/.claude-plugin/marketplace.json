@@ -1,0 +1,16 @@
+{
+  "name": "insight-hub-local",
+  "owner": { "name": "Insight Hub" },
+  "metadata": {
+    "description": "Local marketplace for the Insight Hub Claude Code plugin",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "insight-hub",
+      "source": "./insight-hub",
+      "description": "Insight Hub MCP connection, slash commands, skills and persona subagents",
+      "category": "productivity"
+    }
+  ]
+}

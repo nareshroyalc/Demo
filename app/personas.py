@@ -14,9 +14,9 @@ from . import config
 
 PERSONAS_DIR = config.ROOT / "personas"
 DEFAULT_ID = "generalist"
-ALL_TOOLS = ("search_docs", "list_documents", "get_document_page", "list_tables", "describe_table", "run_sql")
+ALL_TOOLS = ("search_docs", "list_documents", "get_document_page", "find_relevant_tables", "list_tables", "describe_table", "run_sql")
 DOC_TOOLS = ("search_docs", "get_document_page", "list_documents")  # order matches the original prompt
-DB_TOOLS = ("list_tables", "describe_table", "run_sql")
+DB_TOOLS = ("find_relevant_tables", "list_tables", "describe_table", "run_sql")
 
 
 def _csv(v: str) -> list[str]:
@@ -49,5 +49,20 @@ def get_persona(persona_id: str | None) -> dict:
     pid = persona_id or DEFAULT_ID
     for p in load_personas():
         if p["id"] == pid:
-            return p
+            return _for_current_principal(p)
     raise KeyError(pid)
+
+
+def _for_current_principal(p: dict) -> dict:
+    """Inside an agent run (principal set by main._principal_ctx) the persona's tools and skills are narrowed to
+    the tool:/skill: permissions the user's roles hold, so the model is never offered what the role lacks.
+    Outside a run (no principal) the persona file is returned as is."""
+    from . import guard  # lazy: guard imports the data layer
+
+    principal = guard.current_principal.get()
+    if principal is None or guard.MODE != "on":
+        return p
+    sc = guard.resolve(principal)
+    if sc.is_admin:
+        return p
+    return {**p, "tools": [t for t in p["tools"] if t in sc.tools], "skills": [k for k in p["skills"] if k in sc.skills]}

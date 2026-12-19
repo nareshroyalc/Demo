@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "insight-hub": {
+      "type": "http",
+      "url": "${INSIGHT_HUB_URL:-http://127.0.0.1:8011/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${INSIGHT_HUB_TOKEN}"
+      }
+    }
+  }
+}

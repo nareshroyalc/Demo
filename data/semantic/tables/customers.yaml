@@ -1,0 +1,61 @@
+table: customers
+concept: Customer
+description: Stores details about B2B clients, including their region and loyalty tier. Customer value is often
+  segmented by tier or region.
+synonyms:
+- clients
+- accounts
+- buyers
+- purchasers
+- companies
+- client
+- account
+- buyer
+- top customers
+- customer tier
+- customer region
+row_count: 40
+primary_key:
+- customer_id
+columns:
+- name: customer_id
+  type: INTEGER
+  description: Unique identifier for the customer
+  sample_values: []
+  pii: false
+- name: name
+  type: TEXT
+  description: Name of the customer company
+  sample_values: []
+  pii: true
+- name: region
+  type: TEXT
+  description: Geographic region of the customer
+  sample_values:
+  - East
+  - North
+  - South
+  - West
+  pii: false
+- name: tier
+  type: TEXT
+  description: Loyalty or service level tier
+  sample_values:
+  - Gold
+  - Platinum
+  - Standard
+  pii: false
+- name: joined_date
+  type: TEXT
+  description: Date the customer account was created
+  sample_values: []
+  pii: false
+relationships:
+- name: PLACED_ORDER
+  to_table: orders
+  join: orders.customer_id = customers.customer_id
+  cardinality: one-to-many
+- name: SUBMITTED_TICKET
+  to_table: support_tickets
+  join: support_tickets.customer_id = customers.customer_id
+  cardinality: one-to-many

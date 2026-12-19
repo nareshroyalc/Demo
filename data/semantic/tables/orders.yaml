@@ -1,0 +1,68 @@
+table: orders
+concept: Order
+description: Records high-level order information including status and region. Metrics like order volume and fulfillment
+  rates are derived from this table.
+synonyms:
+- purchases
+- transactions
+- sales
+- requests
+- purchase
+- order status
+- order date
+- sales order
+- order volume
+row_count: 300
+primary_key:
+- order_id
+columns:
+- name: order_id
+  type: INTEGER
+  description: Unique identifier for the order
+  sample_values: []
+  pii: false
+- name: customer_id
+  type: INTEGER
+  description: Reference to the customer who placed the order
+  sample_values: []
+  pii: false
+- name: order_date
+  type: TEXT
+  description: Date the order was placed
+  sample_values: []
+  pii: false
+- name: status
+  type: TEXT
+  description: Current status of the order
+  sample_values:
+  - Cancelled
+  - Delivered
+  - Processing
+  - Shipped
+  pii: false
+- name: region
+  type: TEXT
+  description: Region where the order originated
+  sample_values:
+  - East
+  - North
+  - South
+  - West
+  pii: false
+relationships:
+- name: CONTAINS_ORDER_LINE
+  to_table: order_items
+  join: order_items.order_id = orders.order_id
+  cardinality: one-to-many
+- name: SHIPS_ORDER
+  to_table: shipments
+  join: shipments.order_id = orders.order_id
+  cardinality: one-to-many
+- name: REFERENCES_ORDER
+  to_table: support_tickets
+  join: support_tickets.order_id = orders.order_id
+  cardinality: one-to-many
+- name: PLACED_ORDER
+  to_table: customers
+  join: orders.customer_id = customers.customer_id
+  cardinality: many-to-one

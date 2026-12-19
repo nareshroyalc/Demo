@@ -46,16 +46,52 @@ Tests: `python scripts/test_prompt_cache.py` (logic and request shapes, no key n
 
 ## Run
 
+Needs Python 3.13, Node 20+ and pnpm. All commands start from the project root (`MCP\`), not from `web\`.
+
+### 1. One-time setup
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-copy .env.example .env        # then put your GEMINI_API_KEY in .env
+copy .env.example .env
 .\.venv\Scripts\python.exe scripts\generate_demo_data.py   # 5 PDFs + data\demo.db (already generated)
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+cd web; pnpm install; cd ..
 ```
 
-Open http://127.0.0.1:8000, go to **Documents**, click **Re-index PDFs** (embeds with Gemini into Qdrant), then ask questions in **Chat**.
-Without a key, `/mcp` and keyword search still work; `/agent` explains that a key is needed.
+Then fill in `.env`:
+
+| Variable | Why |
+|---|---|
+| `GEMINI_API_KEY` | The agent's LLM and embeddings |
+| `JWT_SECRET` | Signs login tokens. Any long random text; without it, logins end when the server restarts |
+| `DEMO_USER_PASSWORD` | Password for the seeded demo accounts (one per role, at least 10 characters) |
+
+### 2a. Development: backend and UI in two terminals (live reload)
+
+```powershell
+# Terminal 1: backend API
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8010 --reload
+
+# Terminal 2: React UI (Vite dev server, proxies /api, /agent, /health to port 8010)
+cd web; pnpm dev
+```
+
+Open http://localhost:3010. To use another port, set `WEB_PORT` (for example `$env:WEB_PORT="4000"`) before `pnpm dev`.
+
+### 2b. Single server: build the UI once and FastAPI serves it
+
+```powershell
+cd web; pnpm build; cd ..
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8010
+```
+
+Open http://127.0.0.1:8010. FastAPI serves `web/dist` at `/`. If there is no build, it serves the old `ui/` page.
+
+### Notes
+- Port 8010 is used because 8000 is often taken by another local app. To use a different backend port in dev mode, set `BACKEND_URL` (for example `$env:BACKEND_URL="http://127.0.0.1:8000"`) before `pnpm dev`.
+- `ModuleNotFoundError: No module named 'app'` means uvicorn was started from inside `web\`. Run it from the project root.
+- First start: if the vector index is missing, the server builds it automatically (embeds the 5 PDFs with Gemini into Qdrant). An admin can rebuild it with `POST /api/ingest`. Then log in and ask questions in **Chat**.
+- Without a Gemini key, `/mcp` and keyword search still work; `/agent` explains that a key is needed.
 
 ## Use from Claude Code
 
@@ -109,3 +145,44 @@ data/       docs/*.pdf · demo.db · qdrant/ (created on indexing)
 - `run_sql` opens SQLite read-only, allows a single SELECT/WITH, rejects write keywords, caps rows (200) and time (5 s).
 - Retrieved PDF text is untrusted data; skills tell the model to ground answers in tool results.
 - PDF text is sent to the Gemini API for embeddings and answers: do not use confidential documents on a free tier.
+
+
+
+python scripts\show_data.py tables
+python scripts\show_data.py tables customers
+python scripts\show_data.py 3
+python scripts\show_data.py all
+
+
+## Semantic layer (relevant tables for a question)
+
+`app/semantic_layer.py` gives the agent only the tables a question needs, instead of every table.
+
+```
+python scripts/build_semantic_layer.py               # introspect -> YAML -> catalog.json -> vectors/Qdrant -> Neo4j
+python scripts/build_semantic_layer.py --refresh     # regenerate descriptions with ONE Gemini call (overwrites YAML edits)
+python scripts/build_semantic_layer.py --no-neo4j --ask "which deliveries missed SLA"
+```
+
+- **Source of truth:** `data/semantic/tables/<table>.yaml` (description, concept, synonyms, column descriptions, `pii`) and
+  `data/semantic/ontology.yaml` (concepts, named relationships such as Customer PLACED_ORDER Order). They are generated
+  by the LLM (heuristics without a key) only when missing or with `--refresh`; your edits are kept. `catalog.json` and
+  `vectors.json` are caches.
+- **Retrieval:** one doc per table, embedded (Qdrant collection `schema_tables`, `vectors.json` fallback), scored together with
+  BM25 + synonym phrases; the top 3 tables are joined via the shortest FK path (Neo4j `BL*` nodes, in-memory fallback).
+  You get back each table with a score, a reason, the relevant columns and the join keys.
+- **Agent:** the `find_relevant_tables(question)` tool (and `list_tables(question=...)`). The system prompt tells the agent to call it before writing SQL.
+- **RBAC:** results go through `app/guard.py`. Hidden tables and columns never appear. Row-scoped or masked users get no sample values.
+- **API:** `GET /api/semantic/tables?q=`, `GET /api/semantic/catalog`, `GET /api/semantic/graph`, `GET /api/semantic/tables/{t}/yaml`
+  (all authenticated and filtered by RBAC). Admin only: `PUT /api/semantic/tables/{t}/yaml` (`{"yaml": "..."}`, validated against demo.db) and
+  `POST /api/semantic/rebuild?refresh=false&neo4j=true`.
+- **Neo4j** (`NEO4J_*` in `.env`): only `BLTable/BLColumn/BLConcept` nodes are written or deleted. Set `SEMANTIC_GRAPH=memory` to skip it.
+
+## Auth, data-driven RBAC and MLflow (backend)
+- **Auth:** `/api/auth/register|login|refresh|logout|me` (bcrypt + JWT, rotating refresh tokens). `/agent`, `/agent/stream`, `/api/search`, `/api/tables*`, PDF files and `/api/admin/*` need `Authorization: Bearer <access_token>`. New users get `viewer`. Set `JWT_SECRET`; set `DEMO_USER_PASSWORD` to seed one demo account per role (`admin@`, `support.east@`, `analyst@`, `advisor@`, `manager.west@`, `viewer@brightline.demo`). Users/policies live in `data/app.db` (not `demo.db`).
+- **Roles:** `admin`, `support_agent` (own region), `data_analyst` (names/ticket notes masked), `policy_advisor` (all docs, no data), `regional_manager` (own region, all docs), `viewer` (public docs + products). Roles grant personas (`role_personas`); persona tool scope still applies.
+- **Policies are rows** (admin CRUD at `/api/admin/policies/{role-personas|tables|rows|masks|docs|doc-access}`, users at `/api/admin/users/{id}/roles|attributes`, audit at `/api/admin/audit`). Row policies support `$user.region` and via-keys (e.g. `support_tickets.customer_id` via `customers`). Every write bumps `data_access_version`, so changes apply without a restart.
+- **Enforcement (`app/guard.py`):** every tool (agent engines and `/mcp`) goes through one wrapper. `run_sql` is parsed with sqlglot: one SELECT only, and every protected table is replaced by a filtered, masked subquery (joins, CTEs, UNIONs can't get around it); it runs on a read-only connection with a row cap and timeout. Documents are filtered by classification. `DATA_SCOPE_MODE=off|shadow|on` (default on). If the policy DB fails, everything is denied. Allow/deny/mask decisions are audited.
+- **/mcp** still uses `MCP_TOKEN` and acts as `MCP_SERVICE_ROLE` (default `admin`, the old behaviour; set a narrower role).
+- **MLflow (optional):** one trace per question tagged with a pseudonymous user, role, persona and thread, with tool and RBAC spans plus token usage. Store: `mlruns/mlflow.db`. UI: `pip install mlflow==3.18.2 && mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db`. Turn it off with `MLFLOW_ENABLED=false`.
+- **Tests:** `python -m pytest tests -q` (no LLM).

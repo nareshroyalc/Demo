@@ -1,0 +1,59 @@
+table: order_items
+concept: OrderLine
+description: Contains individual line items for each order, tracking quantity and pricing. Used to calculate total
+  order value and product sales volume.
+synonyms:
+- line items
+- order details
+- purchased items
+- cart items
+- order line
+- line item
+- revenue
+- sales
+- quantity sold
+- discount
+- spend
+row_count: 757
+primary_key:
+- item_id
+columns:
+- name: item_id
+  type: INTEGER
+  description: Unique identifier for the line item
+  sample_values: []
+  pii: false
+- name: order_id
+  type: INTEGER
+  description: Reference to the parent order
+  sample_values: []
+  pii: false
+- name: product_id
+  type: INTEGER
+  description: Reference to the product purchased
+  sample_values: []
+  pii: false
+- name: quantity
+  type: INTEGER
+  description: Number of units purchased
+  sample_values: []
+  pii: false
+- name: unit_price
+  type: REAL
+  description: Price per unit at time of purchase
+  sample_values: []
+  pii: false
+- name: discount_pct
+  type: REAL
+  description: Discount percentage applied to the item
+  sample_values: []
+  pii: false
+relationships:
+- name: CONTAINS_ORDER_LINE
+  to_table: orders
+  join: order_items.order_id = orders.order_id
+  cardinality: many-to-one
+- name: INCLUDES_PRODUCT
+  to_table: products
+  join: order_items.product_id = products.product_id
+  cardinality: many-to-one

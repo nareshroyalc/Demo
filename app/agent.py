@@ -34,6 +34,24 @@ def load_skills() -> list[dict]:
     return out
 
 
+_ALL_TABLES = ("customers", "orders", "order_items", "products", "shipments", "support_tickets")
+
+
+def _visible_tables_text() -> str:
+    """Only the tables the current principal may see: the prompt must not reveal hidden table names (inside an agent
+    run the principal is set; outside a run, e.g. prompt-cache scripts, the full list is used as before)."""
+    from . import guard  # lazy: guard imports the data layer
+
+    principal = guard.current_principal.get()
+    if principal is None or guard.MODE != "on":
+        return ", ".join(_ALL_TABLES)
+    sc = guard.resolve(principal)
+    if sc.is_admin:
+        return ", ".join(_ALL_TABLES)
+    names = [t for t in _ALL_TABLES if t in sc.tables] + sorted(t for t in sc.tables if t not in _ALL_TABLES)
+    return ", ".join(names) if names else "no tables are visible for your access level"
+
+
 def system_prompt(persona: dict | None = None) -> str:
     """Base rules + the persona's allowed sources, instructions and skills. With no persona (or the default
     generalist, which allows everything and has no extra instructions) this matches the original prompt."""
@@ -48,12 +66,15 @@ def system_prompt(persona: dict | None = None) -> str:
     if doc_tools:
         sources.append(f"  - Policy PDFs (returns, shipping SLA, pricing, support handbook, warranty): {', '.join(doc_tools)}")
     if db_tools:
-        sources.append(f"  - Operational SQLite database (customers, orders, order_items, products, shipments, support_tickets): {', '.join(db_tools)}")
+        sources.append(f"  - Operational SQLite database ({_visible_tables_text()}): {', '.join(db_tools)}")
     if doc_tools and db_tools:
         routing = "- Decide which source(s) the question needs; mixed questions need both (rule from docs, facts from SQL)."
     else:
         routing = ("- You only have access to the source listed above. If the question needs the other source, answer what you can, "
                    "say clearly that you cannot access it in this role, and suggest switching persona. Never guess its content.")
+    if "find_relevant_tables" in allowed:
+        routing += ("\n- Before writing SQL, call find_relevant_tables with the user's question: it returns only the relevant tables, "
+                    "their columns and the join keys. Use those joins; call describe_table only if you need more columns.")
     role = f"\n\n## Persona: {persona['name']}\n{persona['instructions']}" if persona["instructions"] else ""
     src_text = "\n".join(sources)
     n_sources = "two sources" if doc_tools and db_tools else "one source"
@@ -67,6 +88,7 @@ Rules:
 {routing}
 - Cite documents inline as [Title, p.N]. For data, state the filters you used.
 - Be concise. Use a small markdown table for tabular results. If something is not in the sources, say so.
+- If a tool returns "This information is not available for your access level.", tell the user: "You don't have access to this data. Ask an admin for a role that grants it (your My access page lists what you can see)." Never name or guess tables, columns or values you were not shown.
 - Today's date is 2026-11-08.{role}
 
 Follow these playbooks:
@@ -106,7 +128,18 @@ def _decl_all():
                 {"doc": S(type=T.STRING, description="Filename, e.g. 02_shipping_and_delivery_sla.pdf"), "page": S(type=T.INTEGER)},
                 ["doc", "page"],
             ),
-            fn("list_tables", "List database tables with row counts."),
+            fn(
+                "find_relevant_tables",
+                "Semantic layer: the tables relevant to a question, with descriptions, relevant columns and join keys. Call before writing SQL.",
+                {"question": S(type=T.STRING, description="The user's data question."),
+                 "k": S(type=T.INTEGER, description="Max matched tables, default 3 (join-path tables are added).")},
+                ["question"],
+            ),
+            fn(
+                "list_tables",
+                "List database tables with row counts. With 'question', returns only the relevant tables (semantic layer).",
+                {"question": S(type=T.STRING, description="Optional: narrow to tables relevant to this question.")},
+            ),
             fn(
                 "describe_table",
                 "Columns, foreign keys and sample rows for a table. Call before writing SQL.",
@@ -131,19 +164,10 @@ def _decl(allowed):
 
 
 def _dispatch(name: str, args: dict):
-    if name == "search_docs":
-        return {"results": retrieval.search_docs(args.get("query", ""), int(args.get("k", 5) or 5))}
-    if name == "list_documents":
-        return {"documents": retrieval.list_documents()}
-    if name == "get_document_page":
-        return retrieval.get_document_page(args.get("doc", ""), int(args.get("page", 1)))
-    if name == "list_tables":
-        return {"tables": retrieval.list_tables()}
-    if name == "describe_table":
-        return retrieval.describe_table(args.get("table", ""))
-    if name == "run_sql":
-        return retrieval.run_sql(args.get("sql", ""))
-    return {"error": f"Unknown tool {name}"}
+    """Every tool call goes through the data-scope guard (app/guard.py)."""
+    from . import guard
+
+    return guard.call(name, args)
 
 
 def _clip(obj) -> str:
@@ -198,7 +222,7 @@ def stream_agent(question: str, history: list[dict] | None = None, persona: str 
     cfg = types.GenerateContentConfig(cached_content=cache_name, temperature=0.2) if cache_name else full_cfg
     steps: list[dict] = []
     sources: dict[str, dict] = {}
-    usage = {"calls": 0, "prompt_tokens": 0, "cached_tokens": 0}
+    usage = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0, "cached_tokens": 0}
 
     yield {"type": "start", "persona": p["id"], "engine": "plain"}
     for _ in range(MAX_STEPS):
@@ -214,6 +238,7 @@ def stream_agent(question: str, history: list[dict] | None = None, persona: str 
         usage["calls"] += 1
         usage["prompt_tokens"] += (um.prompt_token_count or 0) if um else 0
         usage["cached_tokens"] += (um.cached_content_token_count or 0) if um else 0
+        usage["output_tokens"] += (getattr(um, "candidates_token_count", 0) or 0) if um else 0
         calls = resp.function_calls or []
         if not calls:
             text = (resp.text or "").strip()

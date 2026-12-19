@@ -1,0 +1,8 @@
+{
+  "name": "insight-hub",
+  "displayName": "Insight Hub",
+  "version": "0.1.0",
+  "description": "Ask the Insight Hub policy documents and operational database from Claude Code: MCP connection, slash commands, skills and persona subagents. Every call runs with the access of the token's user.",
+  "author": { "name": "Insight Hub" },
+  "keywords": ["insight-hub", "mcp", "sql", "policy", "rag"]
+}

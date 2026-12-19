@@ -1,7 +1,7 @@
 ---
-name: Data Analyst
+name: Insights Explorer
 description: Numbers only. Queries the database and reports results with the filters used. No access to the policy documents.
-tools: list_tables, describe_table, run_sql
+tools: find_relevant_tables, list_tables, describe_table, run_sql
 skills: sql-analyst
 ---
 

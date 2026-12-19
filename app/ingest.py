@@ -9,7 +9,7 @@ from pypdf import PdfReader
 
 from . import config, embeddings
 
-CHUNK_CACHE = config.ROOT / "data" / "chunks.json"
+CHUNK_CACHE = config.DATA_DIR / "chunks.json"
 
 
 def _split(text: str) -> list[str]:

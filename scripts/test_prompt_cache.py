@@ -119,7 +119,7 @@ r = agent.run_agent("hi", persona="generalist")
 c = fm.configs[0]
 check("plain: sends cached_content", c.cached_content == "cachedContents/x")
 check("plain: does NOT also send system prompt or tools", c.system_instruction is None and not c.tools)
-check("plain: usage reports the cached tokens", r["usage"] == {"calls": 1, "prompt_tokens": 100, "cached_tokens": 90, "prompt_cache": True})
+check("plain: usage reports the cached tokens", {k: v for k, v in r["usage"].items() if k != "output_tokens"} == {"calls": 1, "prompt_tokens": 100, "cached_tokens": 90, "prompt_cache": True})
 
 fm = FakeModels(fail_when_cached=True)
 embeddings.client = lambda: SimpleNamespace(models=fm)
@@ -158,7 +158,7 @@ plain_llm = [i for i in Stub.instances if i.tools is not None][0]
 check("langgraph: calls a model pointed at the cache", len(cached) == 1 and len(cached[0].calls) == 1)
 check("langgraph: cached request has no system message", not any(isinstance(m, SystemMessage) for m in cached[0].calls[0]))
 check("langgraph: the tool-bound model is not used when cached", len(plain_llm.calls) == 0)
-check("langgraph: usage reports cached tokens and cache use", r["usage"] == {"calls": 1, "prompt_tokens": 100, "cached_tokens": 90, "prompt_cache": True})
+check("langgraph: usage reports cached tokens and cache use", {k: v for k, v in r["usage"].items() if k != "output_tokens"} == {"calls": 1, "prompt_tokens": 100, "cached_tokens": 90, "prompt_cache": True})
 
 Stub.fail_cached = True
 Stub.instances.clear()

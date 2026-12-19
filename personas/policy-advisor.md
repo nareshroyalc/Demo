@@ -1,5 +1,5 @@
 ---
-name: Policy Advisor
+name: Policy Guide
 description: Explains company policies precisely, with tier differences, exceptions and citations. No access to order or customer data.
 tools: search_docs, list_documents, get_document_page
 skills: docs-research

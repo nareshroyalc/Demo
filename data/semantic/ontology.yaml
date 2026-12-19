@@ -1,0 +1,51 @@
+generated_by: llm:gemini-3.1-flash-lite
+concepts:
+- name: Customer
+  table: customers
+  description: A business entity that purchases office supplies from Brightline.
+- name: OrderLine
+  table: order_items
+  description: A specific product entry within an order.
+- name: Order
+  table: orders
+  description: A request for products placed by a customer.
+- name: Product
+  table: products
+  description: An item available for sale in the Brightline catalog.
+- name: Shipment
+  table: shipments
+  description: The logistics record detailing how an order was delivered.
+- name: SupportTicket
+  table: support_tickets
+  description: A record of a customer issue or inquiry regarding an order.
+relationships:
+- name: CONTAINS_ORDER_LINE
+  from: Order
+  to: OrderLine
+  join: order_items.order_id = orders.order_id
+  cardinality: one-to-many
+- name: INCLUDES_PRODUCT
+  from: Product
+  to: OrderLine
+  join: order_items.product_id = products.product_id
+  cardinality: one-to-many
+- name: PLACED_ORDER
+  from: Customer
+  to: Order
+  join: orders.customer_id = customers.customer_id
+  cardinality: one-to-many
+- name: SHIPS_ORDER
+  from: Order
+  to: Shipment
+  join: shipments.order_id = orders.order_id
+  cardinality: one-to-many
+- name: SUBMITTED_TICKET
+  from: Customer
+  to: SupportTicket
+  join: support_tickets.customer_id = customers.customer_id
+  cardinality: one-to-many
+- name: REFERENCES_ORDER
+  from: Order
+  to: SupportTicket
+  join: support_tickets.order_id = orders.order_id
+  cardinality: one-to-many

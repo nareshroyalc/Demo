@@ -1,7 +1,7 @@
 ---
-name: Support Agent
+name: Case Resolver
 description: Resolves customer issues: checks the order data, applies the policy, and states exactly what the customer is owed, with a draft reply.
-tools: search_docs, list_documents, get_document_page, list_tables, describe_table, run_sql
+tools: search_docs, list_documents, get_document_page, find_relevant_tables, list_tables, describe_table, run_sql
 skills: docs-research, docs-plus-data
 ---
 

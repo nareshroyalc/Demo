@@ -1,0 +1,79 @@
+table: support_tickets
+concept: SupportTicket
+description: Logs customer service issues related to orders. Used to calculate support volume and resolution time
+  metrics.
+synonyms:
+- tickets
+- complaints
+- service requests
+- issues
+- help desk cases
+- ticket
+- complaint
+- issue
+- support case
+- escalation
+- priority
+- resolution time
+row_count: 53
+primary_key:
+- ticket_id
+columns:
+- name: ticket_id
+  type: INTEGER
+  description: Unique identifier for the ticket
+  sample_values: []
+  pii: false
+- name: customer_id
+  type: INTEGER
+  description: Reference to the customer who opened the ticket
+  sample_values: []
+  pii: false
+- name: order_id
+  type: INTEGER
+  description: Reference to the related order
+  sample_values: []
+  pii: false
+- name: issue_type
+  type: TEXT
+  description: Category of the issue
+  sample_values:
+  - Billing
+  - Damaged Item
+  - Late Delivery
+  - Warranty
+  - Wrong Item
+  pii: false
+- name: priority
+  type: TEXT
+  description: Urgency level of the ticket
+  sample_values:
+  - P1
+  - P2
+  - P3
+  - P4
+  pii: false
+- name: opened_date
+  type: TEXT
+  description: Date the ticket was opened
+  sample_values: []
+  pii: false
+- name: resolved_date
+  type: TEXT
+  description: Date the ticket was resolved
+  sample_values: []
+  pii: false
+- name: notes
+  type: TEXT
+  description: Details about the issue
+  sample_values: []
+  pii: true
+relationships:
+- name: SUBMITTED_TICKET
+  to_table: customers
+  join: support_tickets.customer_id = customers.customer_id
+  cardinality: many-to-one
+- name: REFERENCES_ORDER
+  to_table: orders
+  join: support_tickets.order_id = orders.order_id
+  cardinality: many-to-one

@@ -1,0 +1,584 @@
+{
+ "schema_hash": "96607991b8689ad9b5665517277d2b419c52c02ad9eceba5814cd1414984643f",
+ "generated_by": "llm:gemini-3.1-flash-lite",
+ "built_at": "2026-12-17T15:27:59",
+ "tables": {
+  "customers": {
+   "table": "customers",
+   "concept": "Customer",
+   "description": "Stores details about B2B clients, including their region and loyalty tier. Customer value is often segmented by tier or region.",
+   "synonyms": [
+    "clients",
+    "accounts",
+    "buyers",
+    "purchasers",
+    "companies",
+    "client",
+    "account",
+    "buyer",
+    "top customers",
+    "customer tier",
+    "customer region"
+   ],
+   "rows": 40,
+   "primary_key": [
+    "customer_id"
+   ],
+   "columns": [
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "pk": true,
+     "references": null,
+     "description": "Unique identifier for the customer",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Name of the customer company",
+     "pii": true,
+     "samples": []
+    },
+    {
+     "name": "region",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Geographic region of the customer",
+     "pii": false,
+     "samples": [
+      "East",
+      "North",
+      "South",
+      "West"
+     ]
+    },
+    {
+     "name": "tier",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Loyalty or service level tier",
+     "pii": false,
+     "samples": [
+      "Gold",
+      "Platinum",
+      "Standard"
+     ]
+    },
+    {
+     "name": "joined_date",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Date the customer account was created",
+     "pii": false,
+     "samples": []
+    }
+   ]
+  },
+  "order_items": {
+   "table": "order_items",
+   "concept": "OrderLine",
+   "description": "Contains individual line items for each order, tracking quantity and pricing. Used to calculate total order value and product sales volume.",
+   "synonyms": [
+    "line items",
+    "order details",
+    "purchased items",
+    "cart items",
+    "order line",
+    "line item",
+    "revenue",
+    "sales",
+    "quantity sold",
+    "discount",
+    "spend"
+   ],
+   "rows": 757,
+   "primary_key": [
+    "item_id"
+   ],
+   "columns": [
+    {
+     "name": "item_id",
+     "type": "INTEGER",
+     "pk": true,
+     "references": null,
+     "description": "Unique identifier for the line item",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "order_id",
+     "type": "INTEGER",
+     "pk": false,
+     "references": "orders.order_id",
+     "description": "Reference to the parent order",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "pk": false,
+     "references": "products.product_id",
+     "description": "Reference to the product purchased",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "quantity",
+     "type": "INTEGER",
+     "pk": false,
+     "references": null,
+     "description": "Number of units purchased",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "unit_price",
+     "type": "REAL",
+     "pk": false,
+     "references": null,
+     "description": "Price per unit at time of purchase",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "discount_pct",
+     "type": "REAL",
+     "pk": false,
+     "references": null,
+     "description": "Discount percentage applied to the item",
+     "pii": false,
+     "samples": []
+    }
+   ]
+  },
+  "orders": {
+   "table": "orders",
+   "concept": "Order",
+   "description": "Records high-level order information including status and region. Metrics like order volume and fulfillment rates are derived from this table.",
+   "synonyms": [
+    "purchases",
+    "transactions",
+    "sales",
+    "requests",
+    "purchase",
+    "order status",
+    "order date",
+    "sales order",
+    "order volume"
+   ],
+   "rows": 300,
+   "primary_key": [
+    "order_id"
+   ],
+   "columns": [
+    {
+     "name": "order_id",
+     "type": "INTEGER",
+     "pk": true,
+     "references": null,
+     "description": "Unique identifier for the order",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "pk": false,
+     "references": "customers.customer_id",
+     "description": "Reference to the customer who placed the order",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "order_date",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Date the order was placed",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "status",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Current status of the order",
+     "pii": false,
+     "samples": [
+      "Cancelled",
+      "Delivered",
+      "Processing",
+      "Shipped"
+     ]
+    },
+    {
+     "name": "region",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Region where the order originated",
+     "pii": false,
+     "samples": [
+      "East",
+      "North",
+      "South",
+      "West"
+     ]
+    }
+   ]
+  },
+  "products": {
+   "table": "products",
+   "concept": "Product",
+   "description": "Catalog of office supplies available for purchase. Used to analyze product performance by category and pricing.",
+   "synonyms": [
+    "items",
+    "goods",
+    "inventory",
+    "stock",
+    "merchandise",
+    "item",
+    "sku",
+    "catalog",
+    "product category",
+    "warranty",
+    "list price"
+   ],
+   "rows": 30,
+   "primary_key": [
+    "product_id"
+   ],
+   "columns": [
+    {
+     "name": "product_id",
+     "type": "INTEGER",
+     "pk": true,
+     "references": null,
+     "description": "Unique identifier for the product",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "name",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Name of the product",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "category",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Product category",
+     "pii": false,
+     "samples": [
+      "Breakroom",
+      "Electronics",
+      "Furniture",
+      "Printers & Toner",
+      "Stationery"
+     ]
+    },
+    {
+     "name": "unit_price",
+     "type": "REAL",
+     "pk": false,
+     "references": null,
+     "description": "Current list price of the product",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "warranty_months",
+     "type": "INTEGER",
+     "pk": false,
+     "references": null,
+     "description": "Warranty duration in months",
+     "pii": false,
+     "samples": []
+    }
+   ]
+  },
+  "shipments": {
+   "table": "shipments",
+   "concept": "Shipment",
+   "description": "Tracks the logistics and delivery performance of orders. Used to calculate on-time delivery rates and carrier performance.",
+   "synonyms": [
+    "deliveries",
+    "logistics",
+    "shipping records",
+    "transit details",
+    "delivery",
+    "late delivery",
+    "missed sla",
+    "on time",
+    "carrier",
+    "shipping",
+    "transit time"
+   ],
+   "rows": 293,
+   "primary_key": [
+    "shipment_id"
+   ],
+   "columns": [
+    {
+     "name": "shipment_id",
+     "type": "INTEGER",
+     "pk": true,
+     "references": null,
+     "description": "Unique identifier for the shipment",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "order_id",
+     "type": "INTEGER",
+     "pk": false,
+     "references": "orders.order_id",
+     "description": "Reference to the associated order",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "shipped_date",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Date the order was shipped",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "delivered_date",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Date the order was delivered",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "carrier",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Shipping carrier used",
+     "pii": false,
+     "samples": [
+      "CityHaul Express",
+      "NorthStar Logistics",
+      "SwiftFreight"
+     ]
+    },
+    {
+     "name": "sla_days",
+     "type": "INTEGER",
+     "pk": false,
+     "references": null,
+     "description": "Service level agreement days",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "transit_business_days",
+     "type": "INTEGER",
+     "pk": false,
+     "references": null,
+     "description": "Actual business days in transit",
+     "pii": false,
+     "samples": []
+    }
+   ]
+  },
+  "support_tickets": {
+   "table": "support_tickets",
+   "concept": "SupportTicket",
+   "description": "Logs customer service issues related to orders. Used to calculate support volume and resolution time metrics.",
+   "synonyms": [
+    "tickets",
+    "complaints",
+    "service requests",
+    "issues",
+    "help desk cases",
+    "ticket",
+    "complaint",
+    "issue",
+    "support case",
+    "escalation",
+    "priority",
+    "resolution time"
+   ],
+   "rows": 53,
+   "primary_key": [
+    "ticket_id"
+   ],
+   "columns": [
+    {
+     "name": "ticket_id",
+     "type": "INTEGER",
+     "pk": true,
+     "references": null,
+     "description": "Unique identifier for the ticket",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER",
+     "pk": false,
+     "references": "customers.customer_id",
+     "description": "Reference to the customer who opened the ticket",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "order_id",
+     "type": "INTEGER",
+     "pk": false,
+     "references": "orders.order_id",
+     "description": "Reference to the related order",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "issue_type",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Category of the issue",
+     "pii": false,
+     "samples": [
+      "Billing",
+      "Damaged Item",
+      "Late Delivery",
+      "Warranty",
+      "Wrong Item"
+     ]
+    },
+    {
+     "name": "priority",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Urgency level of the ticket",
+     "pii": false,
+     "samples": [
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+     ]
+    },
+    {
+     "name": "opened_date",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Date the ticket was opened",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "resolved_date",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Date the ticket was resolved",
+     "pii": false,
+     "samples": []
+    },
+    {
+     "name": "notes",
+     "type": "TEXT",
+     "pk": false,
+     "references": null,
+     "description": "Details about the issue",
+     "pii": true,
+     "samples": []
+    }
+   ]
+  }
+ },
+ "relationships": [
+  {
+   "child": "order_items",
+   "child_col": "order_id",
+   "parent": "orders",
+   "parent_col": "order_id",
+   "join": "order_items.order_id = orders.order_id",
+   "name": "CONTAINS_ORDER_LINE",
+   "from": "Order",
+   "to": "OrderLine"
+  },
+  {
+   "child": "order_items",
+   "child_col": "product_id",
+   "parent": "products",
+   "parent_col": "product_id",
+   "join": "order_items.product_id = products.product_id",
+   "name": "INCLUDES_PRODUCT",
+   "from": "Product",
+   "to": "OrderLine"
+  },
+  {
+   "child": "orders",
+   "child_col": "customer_id",
+   "parent": "customers",
+   "parent_col": "customer_id",
+   "join": "orders.customer_id = customers.customer_id",
+   "name": "PLACED_ORDER",
+   "from": "Customer",
+   "to": "Order"
+  },
+  {
+   "child": "shipments",
+   "child_col": "order_id",
+   "parent": "orders",
+   "parent_col": "order_id",
+   "join": "shipments.order_id = orders.order_id",
+   "name": "SHIPS_ORDER",
+   "from": "Order",
+   "to": "Shipment"
+  },
+  {
+   "child": "support_tickets",
+   "child_col": "customer_id",
+   "parent": "customers",
+   "parent_col": "customer_id",
+   "join": "support_tickets.customer_id = customers.customer_id",
+   "name": "SUBMITTED_TICKET",
+   "from": "Customer",
+   "to": "SupportTicket"
+  },
+  {
+   "child": "support_tickets",
+   "child_col": "order_id",
+   "parent": "orders",
+   "parent_col": "order_id",
+   "join": "support_tickets.order_id = orders.order_id",
+   "name": "REFERENCES_ORDER",
+   "from": "Order",
+   "to": "SupportTicket"
+  }
+ ],
+ "concepts": {
+  "Customer": "A business entity that purchases office supplies from Brightline.",
+  "OrderLine": "A specific product entry within an order.",
+  "Order": "A request for products placed by a customer.",
+  "Product": "An item available for sale in the Brightline catalog.",
+  "Shipment": "The logistics record detailing how an order was delivered.",
+  "SupportTicket": "A record of a customer issue or inquiry regarding an order."
+ }
+}

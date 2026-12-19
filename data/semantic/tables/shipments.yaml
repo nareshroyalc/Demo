@@ -1,0 +1,63 @@
+table: shipments
+concept: Shipment
+description: Tracks the logistics and delivery performance of orders. Used to calculate on-time delivery rates and
+  carrier performance.
+synonyms:
+- deliveries
+- logistics
+- shipping records
+- transit details
+- delivery
+- late delivery
+- missed sla
+- on time
+- carrier
+- shipping
+- transit time
+row_count: 293
+primary_key:
+- shipment_id
+columns:
+- name: shipment_id
+  type: INTEGER
+  description: Unique identifier for the shipment
+  sample_values: []
+  pii: false
+- name: order_id
+  type: INTEGER
+  description: Reference to the associated order
+  sample_values: []
+  pii: false
+- name: shipped_date
+  type: TEXT
+  description: Date the order was shipped
+  sample_values: []
+  pii: false
+- name: delivered_date
+  type: TEXT
+  description: Date the order was delivered
+  sample_values: []
+  pii: false
+- name: carrier
+  type: TEXT
+  description: Shipping carrier used
+  sample_values:
+  - CityHaul Express
+  - NorthStar Logistics
+  - SwiftFreight
+  pii: false
+- name: sla_days
+  type: INTEGER
+  description: Service level agreement days
+  sample_values: []
+  pii: false
+- name: transit_business_days
+  type: INTEGER
+  description: Actual business days in transit
+  sample_values: []
+  pii: false
+relationships:
+- name: SHIPS_ORDER
+  to_table: orders
+  join: shipments.order_id = orders.order_id
+  cardinality: many-to-one

@@ -1,0 +1,55 @@
+table: products
+concept: Product
+description: Catalog of office supplies available for purchase. Used to analyze product performance by category
+  and pricing.
+synonyms:
+- items
+- goods
+- inventory
+- stock
+- merchandise
+- item
+- sku
+- catalog
+- product category
+- warranty
+- list price
+row_count: 30
+primary_key:
+- product_id
+columns:
+- name: product_id
+  type: INTEGER
+  description: Unique identifier for the product
+  sample_values: []
+  pii: false
+- name: name
+  type: TEXT
+  description: Name of the product
+  sample_values: []
+  pii: false
+- name: category
+  type: TEXT
+  description: Product category
+  sample_values:
+  - Breakroom
+  - Electronics
+  - Furniture
+  - Printers & Toner
+  - Stationery
+  pii: false
+- name: unit_price
+  type: REAL
+  description: Current list price of the product
+  sample_values: []
+  pii: false
+- name: warranty_months
+  type: INTEGER
+  description: Warranty duration in months
+  sample_values: []
+  pii: false
+relationships:
+- name: INCLUDES_PRODUCT
+  to_table: order_items
+  join: order_items.product_id = products.product_id
+  cardinality: one-to-many

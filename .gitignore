@@ -7,3 +7,19 @@ data/qdrant/
 dist/
 
 __pycache__/
+data/app.db
+mlruns/
+
+# React UI (web/)
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
+
+# LangGraph conversation memory (SqliteSaver)
+data/checkpoints.sqlite*
+
+# unrelated to the agent (kept local, moved out of the repo when possible)
+decks/
+notebooks/
+caregraph/
+deck/

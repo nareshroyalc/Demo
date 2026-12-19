@@ -1,20 +1,55 @@
-# Render Blueprint: New > Blueprint > pick this repo. Render reads this file.
+# Render Blueprint for Insight Hub (https://render.com/docs/blueprint-spec).
+# One Docker web service: FastAPI API + /mcp (MCP server for the Claude Code plugin) + the React portal, same origin.
+#
+# NOTE: persistent disks need a PAID instance type (they are not available on the free plan). Without a disk the
+# app still runs, but app.db (users, tokens, audit), conversations and the vector index are lost on every deploy
+# or restart, and free services spin down when idle.
 services:
   - type: web
-    name: brightline-rag
-    runtime: python
-    plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    name: insight-hub
+    runtime: docker
+    plan: starter            # paid (required for the disk); newer plan ids such as 0.5c-512mb also work
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /health
+    autoDeployTrigger: commit
+    disk:
+      name: insight-hub-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
-      - key: GEMINI_API_KEY
-        sync: false            # you paste this in the Render dashboard; never commit it
-      - key: GEMINI_CHAT_MODEL
-        value: gemini-3.1-flash-lite
-      - key: MCP_TOKEN         # bearer token for /mcp (Render generates it; read it in the dashboard)
-        generateValue: true
-      - key: APP_PASSWORD      # password for the UI and /agent (Render generates it)
-        generateValue: true
+      # ---- plain values (non-secret) ----
+      - key: DATA_DIR
+        value: /var/data
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: GROQ_CHAT_MODEL
+        value: openai/gpt-oss-120b
+      - key: DATA_SCOPE_MODE
+        value: "on"
+      - key: SEED_DEMO_USERS
+        value: "1"           # set to "0" in production to skip the demo accounts
+      - key: MCP_RATE_PER_MIN
+        value: "60"
       - key: AGENT_RATE_PER_MIN
         value: "8"
+      # ---- secrets (prompted in the Dashboard when the Blueprint is created; never commit them) ----
+      - key: JWT_SECRET
+        generateValue: true  # random 256-bit value; keeps logins/tokens valid across restarts
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEMO_USER_PASSWORD
+        sync: false          # leave empty (or SEED_DEMO_USERS=0) to create no demo users
+      - key: NEO4J_URI
+        sync: false          # optional: semantic-layer graph (an in-memory graph is used when empty)
+      - key: NEO4J_USERNAME
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: NEO4J_DATABASE
+        sync: false
+      - key: MLFLOW_TRACKING_URI
+        sync: false          # optional: remote MLflow; empty = local sqlite under DATA_DIR/mlruns

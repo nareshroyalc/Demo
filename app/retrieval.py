@@ -167,6 +167,11 @@ def run_sql(sql: str, max_rows: int | None = None) -> dict:
     err = validate_sql(sql)
     if err:
         return {"error": err}
+    return execute_select(sql, max_rows)
+
+
+def execute_select(sql: str, max_rows: int | None = None) -> dict:
+    """Run an already-validated SELECT on the read-only connection (mode=ro), with row cap and 5 s timeout."""
     limit = min(max_rows or config.SQL_MAX_ROWS, config.SQL_MAX_ROWS)
     start = time.monotonic()
     try:

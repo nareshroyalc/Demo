@@ -9,4 +9,16 @@ rank-bm25>=0.2.2
 python-dotenv>=1.0
 httpx>=0.27
 langgraph>=1.0
+langgraph-checkpoint-sqlite==3.2.0  # persistent conversation memory (SqliteSaver, data/checkpoints.sqlite)
 langchain-google-genai>=3.0
+langchain-groq==1.2.1  # Groq chat models (tool calling) for the agent
+# auth + data-driven RBAC + observability (pinned)
+SQLAlchemy==2.1.10
+sqlglot==30.40.0
+bcrypt==5.1.0
+PyJWT==2.15.1
+mlflow-skinny==3.18.2  # tracing; install full `mlflow==3.18.2` for the MLflow UI
+pytest==9.2.0
+# semantic layer
+neo4j==5.28.2  # schema graph (optional at runtime: in-memory fallback)
+PyYAML==6.0.3  # human-editable table/ontology YAML
